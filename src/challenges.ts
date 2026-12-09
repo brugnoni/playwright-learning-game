@@ -18,4 +18,12 @@ export const level1: Challenge[] = [
     solution: "await page.getByRole('button', { name: 'Start the hunt' }).click();\n",
     starterCode: '// Find the button and click it\n',
   },
+  {
+    id: 'type-into-a-field',
+    goal: 'Boog found a bug and must report it. Type "Button does nothing" into the "Bug title" field.',
+    sandboxPage: 'type-into-a-field.html',
+    expectedEffect: 'bug-title:Button does nothing',
+    solution: "await page.getByLabel('Bug title').fill('Button does nothing');\n",
+    starterCode: '// Find the field and type the bug title\n',
+  },
 ];
