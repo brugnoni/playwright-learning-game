@@ -1,11 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { level1 } from '../src/challenges.ts';
 
-test('the Player solves Challenge 1 through the game UI', async ({ page }) => {
-  const challenge = level1[0];
+test('the Player solves Challenge 1 through the game UI and moves on', async ({ page }) => {
+  const [first, second] = level1;
   await page.goto('/');
-  await expect(page.getByText(challenge.goal)).toBeVisible();
-  await page.getByRole('textbox', { name: 'Your code' }).fill(challenge.solution);
+  await expect(page.getByText(first.goal)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Your code' }).fill(first.solution);
   await page.getByRole('button', { name: 'Run' }).click();
   await expect(page.getByRole('status')).toHaveText('Passed!', { timeout: 30_000 });
+
+  await page.getByRole('button', { name: 'Next Challenge' }).click();
+  await expect(page.getByRole('heading', { name: 'Challenge 2' })).toBeVisible();
+  await expect(page.getByText(second.goal)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your code' })).toHaveValue(second.starterCode);
+  await expect(page.getByRole('status')).toHaveText('');
 });

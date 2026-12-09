@@ -6,12 +6,26 @@ const code = byId<HTMLTextAreaElement>('code');
 const runButton = byId<HTMLButtonElement>('run');
 const status = byId<HTMLParagraphElement>('status');
 const message = byId<HTMLPreElement>('message');
+const nextButton = byId<HTMLButtonElement>('next');
 
-const challenge = level1[0];
-byId('challenge-title').textContent = 'Challenge 1';
-byId('goal').textContent = challenge.goal;
-byId<HTMLIFrameElement>('sandbox').src = `/sandbox/${challenge.sandboxPage}`;
-code.value = challenge.starterCode;
+let current = 0;
+let challenge = level1[current];
+
+function showChallenge() {
+  challenge = level1[current];
+  byId('challenge-title').textContent = `Challenge ${current + 1}`;
+  byId('goal').textContent = challenge.goal;
+  byId<HTMLIFrameElement>('sandbox').src = `/sandbox/${challenge.sandboxPage}`;
+  code.value = challenge.starterCode;
+  nextButton.hidden = true;
+  show('', '');
+}
+showChallenge();
+
+nextButton.addEventListener('click', () => {
+  current += 1;
+  showChallenge();
+});
 
 function show(text: string, className: string, details = '') {
   status.textContent = text;
@@ -33,7 +47,10 @@ runButton.addEventListener('click', async () => {
     if (!response.ok) show('Could not run your code.', 'failed', body.error);
     else {
       const result = body as RunResult;
-      if (result.passed) show('Passed!', 'passed');
+      if (result.passed) {
+        show('Passed!', 'passed');
+        nextButton.hidden = current === level1.length - 1;
+      }
       else show('Failed', 'failed', result.message);
     }
   } catch (error) {

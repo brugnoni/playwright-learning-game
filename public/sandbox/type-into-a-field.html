@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bug report</title>
+</head>
+<body>
+  <h1>New bug report</h1>
+  <label for="bug-title">Bug title</label>
+  <input id="bug-title" type="text">
+  <script>
+    const field = document.getElementById('bug-title');
+    field.addEventListener('input', () => {
+      document.body.dataset.effect = `bug-title:${field.value}`;
+    });
+  </script>
+</body>
+</html>
