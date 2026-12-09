@@ -29,7 +29,7 @@ runButton.addEventListener('click', async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ challengeId: challenge.id, code: code.value }),
     });
-    const body = await response.json();
+    const body = await response.json().catch(() => ({ error: `Server error ${response.status}.` }));
     if (!response.ok) show('Could not run your code.', 'failed', body.error);
     else {
       const result = body as RunResult;

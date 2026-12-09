@@ -15,6 +15,13 @@ for (const challenge of level1) {
       expect(result.passed).toBe(false);
       expect(result.message).toContain(`Goal not reached: ${challenge.goal}`);
     });
+
+    for (const escape of ['test.skip();', 'test.fail();']) {
+      test(`skipping the check with ${escape} fails`, async () => {
+        const result = await runChallenge(challenge, `${escape}\n`);
+        expect(result.passed).toBe(false);
+      });
+    }
   });
 }
 

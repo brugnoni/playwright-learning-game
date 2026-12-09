@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { level1 } from './src/challenges.ts';
 import { runChallenge } from './src/runner.ts';
 
-const maxBodyBytes = 100_000;
+const maxBodyChars = 100_000;
 
 // The run endpoint executes code on this machine, so it only accepts requests from the game's own page.
 async function handleRun(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -18,7 +18,7 @@ async function handleRun(req: IncomingMessage, res: ServerResponse): Promise<voi
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > maxBodyBytes) return reply(413, { error: 'Code is too long.' });
+    if (raw.length > maxBodyChars) return reply(413, { error: 'Code is too long.' });
   }
   let body: { challengeId?: unknown; code?: unknown };
   try {
@@ -28,7 +28,7 @@ async function handleRun(req: IncomingMessage, res: ServerResponse): Promise<voi
   }
   const challenge = level1.find((c) => c.id === body.challengeId);
   if (!challenge) return reply(400, { error: `Unknown Challenge: ${String(body.challengeId)}` });
-  if (typeof body.code !== 'string') return reply(400, { error: 'code must be a string.' });
+  if (typeof body.code !== 'string') return reply(400, { error: `code must be a string, got ${typeof body.code}.` });
 
   reply(200, await runChallenge(challenge, body.code));
 }
