@@ -30,3 +30,9 @@ test('a wrong locator fails with Playwright\'s message', async () => {
   expect(result.passed).toBe(false);
   expect(result.message).toContain("getByRole('button', { name: 'Stop the hunt' })");
 });
+
+test('code that never ends is stopped', async () => {
+  const result = await runChallenge(level1[0], 'while (true) {}\n');
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain('took too long');
+});

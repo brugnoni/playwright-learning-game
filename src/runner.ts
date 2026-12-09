@@ -14,6 +14,13 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 // Runs live inside the project so the generated test resolves @playwright/test from node_modules.
 const runsDir = join(root, '.runs');
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
+// Backstop for code that blocks the worker, such as an endless loop, which Playwright's own timeout cannot stop.
+const runLimitMs = 15_000;
+
+/** Deletes run folders left behind when the server stopped during a run. Call before any run starts. */
+export async function clearRuns(): Promise<void> {
+  await rm(runsDir, { recursive: true, force: true });
+}
 
 export async function runChallenge(challenge: Challenge, code: string): Promise<RunResult> {
   await mkdir(runsDir, { recursive: true });
@@ -21,11 +28,14 @@ export async function runChallenge(challenge: Challenge, code: string): Promise<
   try {
     await writeFile(join(dir, 'playwright.config.ts'), config);
     await writeFile(join(dir, 'challenge.spec.ts'), testFile(challenge, code));
-    const { stdout, stderr } = await runPlaywright(dir);
+    const { stdout, stderr, timedOut } = await runPlaywright(dir);
+    if (timedOut) {
+      return { passed: false, message: `Your code took too long and was stopped after ${runLimitMs / 1000} seconds. Look for a loop that never ends.` };
+    }
     const report = parseReport(stdout) ?? { passed: false, messages: [stderr] };
     if (report.passed) return { passed: true, message: '' };
     const message = stripVTControlCharacters(report.messages.join('\n\n')).trim();
-    return { passed: false, message: message || 'Your test did not run to the end. Remove test.skip() or test.fail().' };
+    return { passed: false, message: message || 'Your test did not run to the end. If you used test.skip() or test.fail(), remove it.' };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -50,6 +60,7 @@ test('Challenge', async ({ page }) => {
   await (async () => {
 ${code}
   })();
+  // shortcut: the Player can set data-effect directly with page.evaluate and pass; accepted for a learning game.
   const effect = await page.locator('body').getAttribute('data-effect');
   if (effect !== ${JSON.stringify(challenge.expectedEffect)}) {
     throw new Error(${JSON.stringify(`Goal not reached: ${challenge.goal}`)});
@@ -58,19 +69,38 @@ ${code}
 `;
 }
 
-function runPlaywright(cwd: string): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
+function runPlaywright(cwd: string): Promise<{ stdout: string; stderr: string; timedOut: boolean }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cli, 'test', '--config', 'playwright.config.ts'], {
       cwd,
       env: { ...process.env, FORCE_COLOR: '0' },
+      // A process group lets killTree stop Playwright's workers and browser too on POSIX.
+      detached: process.platform !== 'win32',
     });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree(child.pid);
+    }, runLimitMs);
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.stderr.on('data', (chunk) => (stderr += chunk));
-    child.on('error', reject);
-    child.on('close', (exitCode) => resolve({ exitCode, stdout, stderr }));
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      resolve({ stdout, stderr, timedOut });
+    });
   });
+}
+
+function killTree(pid: number | undefined): void {
+  if (pid === undefined) return;
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(pid), '/T', '/F']);
+  else process.kill(-pid, 'SIGKILL');
 }
 
 // The exit code is not enough: test.skip() and test.fail() exit 0 without reaching the goal.
