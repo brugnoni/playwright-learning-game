@@ -13,7 +13,9 @@ for (const challenge of level1) {
     test('a test that checks nothing real fails', async () => {
       const result = await runChallenge(challenge, 'expect(1).toBe(1);\n');
       expect(result.passed).toBe(false);
-      expect(result.message).toContain(`Goal not reached: ${challenge.goal}`);
+      expect(result.message).toContain(
+        challenge.wrongTextPage ? 'does not check the text' : `Goal not reached: ${challenge.goal}`,
+      );
     });
 
     for (const escape of ['test.skip();', 'test.fail();']) {
@@ -63,4 +65,12 @@ test('a run is not stuck after a syntax error', async () => {
   await runChallenge(level1[0], 'await (;\n');
   const result = await runChallenge(level1[0], level1[0].solution);
   expect(result.passed).toBe(true);
+});
+
+test('an assertion on the wrong text fails with Playwright\'s message', async () => {
+  const assertion = level1.find((challenge) => challenge.wrongTextPage)!;
+  const result = await runChallenge(assertion, "await expect(page.getByRole('status')).toHaveText('Bug report failed');\n");
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain('toHaveText');
+  expect(result.message).toContain('Bug report sent');
 });

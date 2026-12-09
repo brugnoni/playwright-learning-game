@@ -27,11 +27,22 @@ export async function clearRuns(): Promise<void> {
 }
 
 export async function runChallenge(challenge: Challenge, code: string): Promise<RunResult> {
+  const first = await runOnce(challenge.sandboxPage, challenge, code);
+  if (!first.passed || !challenge.wrongTextPage) return first;
+  // An assertion leaves no effect, so a test that checks nothing would pass. It must also fail on the page with the wrong text.
+  const second = await runOnce(challenge.wrongTextPage, challenge, code);
+  if (second.passed) {
+    return { passed: false, message: 'Your test also passed on a page with the wrong text, so it does not check the text. Make the assertion compare the text you expect.' };
+  }
+  return { passed: true, message: '' };
+}
+
+async function runOnce(page: string, challenge: Challenge, code: string): Promise<RunResult> {
   await mkdir(runsDir, { recursive: true });
   const dir = await mkdtemp(join(runsDir, 'run-'));
   try {
     await writeFile(join(dir, 'playwright.config.ts'), config);
-    await writeFile(join(dir, 'challenge.spec.ts'), testFile(challenge, code));
+    await writeFile(join(dir, 'challenge.spec.ts'), testFile(page, challenge, code));
     const { stdout, stderr, timedOut } = await runPlaywright(dir);
     if (timedOut) return { passed: false, message: `Your code ran for ${runLimitMs / 1000} seconds without finishing and was stopped. Look for a loop that never ends.` };
     const report = parseReport(stdout) ?? { status: 'failed', errors: [{ message: stderr }] };
@@ -71,8 +82,8 @@ const config = `export default {
 };
 `;
 
-function testHead(challenge: Challenge): string {
-  const url = pathToFileURL(join(root, 'public', 'sandbox', challenge.sandboxPage)).href;
+function testHead(sandboxPage: string): string {
+  const url = pathToFileURL(join(root, 'public', 'sandbox', sandboxPage)).href;
   return `import { test, expect } from '@playwright/test';
 
 test('Challenge', async ({ page }) => {
@@ -82,16 +93,20 @@ test('Challenge', async ({ page }) => {
 }
 
 // The line of the generated test file where the Player's code starts. The head has the same line count for every Challenge.
-const codeStartLine = testHead({ sandboxPage: '' } as Challenge).split('\n').length;
+const codeStartLine = testHead('').split('\n').length;
 
-function testFile(challenge: Challenge, code: string): string {
-  return `${testHead(challenge)}${code}
-  })();
+function testFile(sandboxPage: string, challenge: Challenge, code: string): string {
+  const effectCheck =
+    challenge.expectedEffect === undefined
+      ? ''
+      : `
   // shortcut: the Player can set data-effect directly with page.evaluate and pass; accepted for a learning game.
   const effect = await page.locator('body').getAttribute('data-effect');
   if (effect !== ${JSON.stringify(challenge.expectedEffect)}) {
     throw new Error(${JSON.stringify(`Goal not reached: ${challenge.goal}`)});
-  }
+  }`;
+  return `${testHead(sandboxPage)}${code}
+  })();${effectCheck}
 });
 `;
 }
