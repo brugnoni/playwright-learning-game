@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright Learning Game</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    iframe { width: 100%; height: 220px; border: 1px solid #999; }
+    textarea, pre { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 14px; }
+    pre { background: #f4f4f4; padding: .5rem; white-space: pre-wrap; margin: 0; }
+    .passed { color: #1a7f37; }
+    .failed { color: #cf222e; }
+  </style>
+</head>
+<body>
+  <h1>Playwright Learning Game</h1>
+  <h2 id="challenge-title"></h2>
+  <p id="goal"></p>
+  <h3>Sandbox page</h3>
+  <iframe id="sandbox" title="Sandbox page"></iframe>
+  <h3>Your test</h3>
+  <pre>test('Challenge', async ({ page }) => {
+  // page is already on the Sandbox page</pre>
+  <textarea id="code" aria-label="Your code" rows="8" spellcheck="false"></textarea>
+  <pre>});</pre>
+  <p><button type="button" id="run">Run</button></p>
+  <p id="status" role="status"></p>
+  <pre id="message" hidden></pre>
+  <script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>

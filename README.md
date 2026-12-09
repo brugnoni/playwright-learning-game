@@ -17,7 +17,11 @@ npx playwright install chromium
 
 ## Run
 
-The game is not playable yet. The first Level is in progress.
+```sh
+npm start
+```
+
+The game opens in your browser at http://127.0.0.1:5173. It is reachable only from your own machine.
 
 ## Develop
 
