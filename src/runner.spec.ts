@@ -34,7 +34,7 @@ test('a wrong locator fails with Playwright\'s message', async () => {
 test('code that never ends is stopped', async () => {
   const result = await runChallenge(level1[0], 'while (true) {}\n');
   expect(result.passed).toBe(false);
-  expect(result.message).toContain('time limit');
+  expect(result.message).toContain('without finishing');
 });
 
 test('a syntax error fails with a readable message and the line in the Player\'s code', async () => {

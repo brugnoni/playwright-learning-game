@@ -33,7 +33,7 @@ export async function runChallenge(challenge: Challenge, code: string): Promise<
     await writeFile(join(dir, 'playwright.config.ts'), config);
     await writeFile(join(dir, 'challenge.spec.ts'), testFile(challenge, code));
     const { stdout, stderr, timedOut } = await runPlaywright(dir);
-    if (timedOut) return { passed: false, message: `${tooLong} Look for a loop that never ends.` };
+    if (timedOut) return { passed: false, message: `Your code ran for ${runLimitMs / 1000} seconds without finishing and was stopped. Look for a loop that never ends.` };
     const report = parseReport(stdout) ?? { status: 'failed', errors: [{ message: stderr }] };
     if (report.status === 'passed') return { passed: true, message: '' };
     if (report.status === 'syntaxError') return { passed: false, message: syntaxErrorMessage(report.error, code) };
@@ -41,7 +41,7 @@ export async function runChallenge(challenge: Challenge, code: string): Promise<
     if (report.status === 'timedOut') {
       // Playwright's call log stays: it shows what the test was waiting for.
       const details = messages.filter((text) => !/^Test timeout of \d+ms exceeded\.$/.test(text));
-      return { passed: false, message: readable([`${tooLong} A locator that matches nothing waits until the limit, so check that yours matches the page.`, ...details]) };
+      return { passed: false, message: readable([`${tooLong} A locator or assertion that never matches waits until the limit, so check that yours matches the page.`, ...details]) };
     }
     return { passed: false, message: readable(messages) || 'Your test did not run to the end. If you used test.skip() or test.fail(), remove it.' };
   } finally {
