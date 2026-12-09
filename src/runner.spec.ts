@@ -36,7 +36,35 @@ test('a wrong locator fails with Playwright\'s message', async () => {
 test('code that never ends is stopped', async () => {
   const result = await runChallenge(level1[0], 'while (true) {}\n');
   expect(result.passed).toBe(false);
-  expect(result.message).toContain('took too long');
+  expect(result.message).toContain('without finishing');
+});
+
+test('a syntax error fails with a readable message and the line in the Player\'s code', async () => {
+  const code = "await page.goto('x');\nawait page.getByRole('button', { name: 'Hunt' }).click(;\n";
+  const result = await runChallenge(level1[0], code);
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain('syntax error on line 2');
+  expect(result.message).not.toContain('.runs');
+  expect(result.message).not.toContain('No tests found');
+});
+
+test('an unclosed bracket is reported on the Player\'s last line', async () => {
+  const result = await runChallenge(level1[0], "await page.getByRole('button'\n");
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain('syntax error on line 1');
+});
+
+test('a locator that matches nothing fails with the time limit message', async () => {
+  const result = await runChallenge(level1[0], "await page.getByText('Nothing like this').click();\n");
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain('5 second time limit');
+  expect(result.message).toContain("getByText('Nothing like this')");
+});
+
+test('a run is not stuck after a syntax error', async () => {
+  await runChallenge(level1[0], 'await (;\n');
+  const result = await runChallenge(level1[0], level1[0].solution);
+  expect(result.passed).toBe(true);
 });
 
 test('an assertion on the wrong text fails with Playwright\'s message', async () => {
