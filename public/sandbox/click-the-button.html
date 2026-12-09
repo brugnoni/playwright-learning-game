@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bug hunt</title>
+</head>
+<body>
+  <h1>Bug hunt</h1>
+  <p id="status">The hunt has not started.</p>
+  <button type="button" id="start">Start the hunt</button>
+  <script>
+    document.getElementById('start').addEventListener('click', () => {
+      document.getElementById('status').textContent = 'The hunt has started!';
+      document.body.dataset.effect = 'hunt-started';
+    });
+  </script>
+</body>
+</html>

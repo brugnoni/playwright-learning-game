@@ -20,10 +20,8 @@ Write an ADR (`docs/adr/`) only when a decision is hard to reverse, surprising w
 
 ## This project
 
-<!--
-Fill in as it appears:
-- Modules, what each owns, and the allowed direction of imports.
-- Where state lives and who may write it.
-- External systems.
-Leave out anything a directory listing already shows.
--->
+- **Challenge catalog** (`src/challenges.ts`): Levels and Challenges as data. Imports nothing.
+- **Challenge runner** (`src/runner.ts`): the deep module. Takes a Challenge and the Player's code, runs it with real Playwright in a child process against the Sandbox page, and returns passed plus a message. Temporary run files live in `.runs/` and are deleted after each run.
+- **Local server** (`vite.config.ts`): the Vite dev server, bound to 127.0.0.1, serves the UI and `public/sandbox/`, and exposes `POST /api/run`, which calls the runner. It accepts only same-origin requests; Vite's host check blocks other hosts.
+- **Game UI** (`index.html`, `src/ui/`): talks to the server only through `/api/run`.
+- Imports point toward the catalog: UI and server → runner → catalog.

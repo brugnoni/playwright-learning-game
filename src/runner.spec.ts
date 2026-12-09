@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test';
+import { level1 } from './challenges.ts';
+import { runChallenge } from './runner.ts';
+
+for (const challenge of level1) {
+  test.describe(challenge.id, () => {
+    test('the catalog solution passes', async () => {
+      const result = await runChallenge(challenge, challenge.solution);
+      expect(result.message).toBe('');
+      expect(result.passed).toBe(true);
+    });
+
+    test('a test that checks nothing real fails', async () => {
+      const result = await runChallenge(challenge, 'expect(1).toBe(1);\n');
+      expect(result.passed).toBe(false);
+      expect(result.message).toContain(`Goal not reached: ${challenge.goal}`);
+    });
+  });
+}
+
+test('a wrong locator fails with Playwright\'s message', async () => {
+  const result = await runChallenge(level1[0], "await page.getByRole('button', { name: 'Stop the hunt' }).click();\n");
+  expect(result.passed).toBe(false);
+  expect(result.message).toContain("getByRole('button', { name: 'Stop the hunt' })");
+});
