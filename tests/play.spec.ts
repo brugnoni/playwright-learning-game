@@ -9,6 +9,9 @@ test('the Player solves Challenge 1 through the game UI and moves on', async ({ 
   await page.getByRole('button', { name: 'Run' }).click();
   await expect(page.getByRole('status')).toHaveText('Passed!', { timeout: 30_000 });
 
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(page.getByRole('button', { name: 'Next Challenge' })).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('Passed!', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Next Challenge' }).click();
   await expect(page.getByRole('heading', { name: 'Challenge 2' })).toBeVisible();
   await expect(page.getByText(second.goal)).toBeVisible();

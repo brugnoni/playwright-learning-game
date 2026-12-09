@@ -8,22 +8,21 @@ const status = byId<HTMLParagraphElement>('status');
 const message = byId<HTMLPreElement>('message');
 const nextButton = byId<HTMLButtonElement>('next');
 
-let current = 0;
-let challenge = level1[current];
+let challengeIndex = 0;
+const challenge = () => level1[challengeIndex];
 
 function showChallenge() {
-  challenge = level1[current];
-  byId('challenge-title').textContent = `Challenge ${current + 1}`;
-  byId('goal').textContent = challenge.goal;
-  byId<HTMLIFrameElement>('sandbox').src = `/sandbox/${challenge.sandboxPage}`;
-  code.value = challenge.starterCode;
+  byId('challenge-title').textContent = `Challenge ${challengeIndex + 1}`;
+  byId('goal').textContent = challenge().goal;
+  byId<HTMLIFrameElement>('sandbox').src = `/sandbox/${challenge().sandboxPage}`;
+  code.value = challenge().starterCode;
   nextButton.hidden = true;
   show('', '');
 }
 showChallenge();
 
 nextButton.addEventListener('click', () => {
-  current += 1;
+  challengeIndex += 1;
   showChallenge();
 });
 
@@ -36,12 +35,14 @@ function show(text: string, className: string, details = '') {
 
 runButton.addEventListener('click', async () => {
   runButton.disabled = true;
+  // Hidden during a run so the Player cannot leave before the result arrives.
+  nextButton.hidden = true;
   show('Running…', '');
   try {
     const response = await fetch('/api/run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ challengeId: challenge.id, code: code.value }),
+      body: JSON.stringify({ challengeId: challenge().id, code: code.value }),
     });
     const body = await response.json().catch(() => ({ error: `Server error ${response.status}.` }));
     if (!response.ok) show('Could not run your code.', 'failed', body.error);
@@ -49,7 +50,7 @@ runButton.addEventListener('click', async () => {
       const result = body as RunResult;
       if (result.passed) {
         show('Passed!', 'passed');
-        nextButton.hidden = current === level1.length - 1;
+        nextButton.hidden = challengeIndex === level1.length - 1;
       }
       else show('Failed', 'failed', result.message);
     }
